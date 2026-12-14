@@ -10,6 +10,7 @@ export default function TripForm({
   _id,
   title: existingTitle,
   description: existingDescription,
+  blogLink: existingBlogLink,
   destinationCountry: existingDestinationCountry,
   destinationCity: existingDestinationCity,
   departureCity: existingDepartureCity,
@@ -29,6 +30,8 @@ export default function TripForm({
 }) {
   const [title, setTitle] = useState(existingTitle || "");
   const [description, setDescription] = useState(existingDescription || "");
+  const [blogLink, setBlogLink] = useState(existingBlogLink || "");
+  const [blogArticles, setBlogArticles] = useState([]);
 
   const [destinationCountry, setDestinationCountry] = useState(existingDestinationCountry || "");
   const [destinationCity, setDestinationCity] = useState(existingDestinationCity || "");
@@ -62,10 +65,15 @@ export default function TripForm({
   const [status, setStatus] = useState(existingStatus || "draft");
   const [goToTrips, setGoToTrips] = useState(false);
   const [isUploading, setIsUploading] = useState(false);
+  const [imageUrl, setImageUrl] = useState("");
+  const [imageUrlError, setImageUrlError] = useState("");
   const [categories, setCategories] = useState([]);
   const router = useRouter();
 
   useEffect(() => {
+    axios.get("/api/blog-articles").then((result) => {
+      setBlogArticles(Array.isArray(result.data) ? result.data : []);
+    }).catch(() => setBlogArticles([]));
     axios.get("/api/categories").then(result => {
       setCategories(result.data);
     });
@@ -97,6 +105,7 @@ export default function TripForm({
     const data = {
       title,
       description,
+      blogLink: blogLink.trim(),
       destinationCountry,
       destinationCity,
       departureCity,
@@ -146,6 +155,17 @@ export default function TripForm({
 
   function updateImagesOrder(images) {
     setImages(images);
+  }
+
+  function addImageUrl() {
+    const link = imageUrl.trim();
+    if (!/^https?:\/\//i.test(link)) {
+      setImageUrlError("Адресът трябва да започва с http:// или https://");
+      return;
+    }
+    setImages((prev) => (prev.includes(link) ? prev : [...prev, link]));
+    setImageUrl("");
+    setImageUrlError("");
   }
 
   function setMenuPlace(value) {
@@ -369,7 +389,7 @@ export default function TripForm({
                 width={96}
                 height={96}
                 className="max-h-full rounded-lg object-cover"
-                unoptimized={link?.includes('s3.amazonaws.com') || link?.includes('s3.eu-central-1.amazonaws.com')}
+                unoptimized={!link?.includes("amazonaws.com")}
               />
             </div>
           ))}
@@ -389,6 +409,38 @@ export default function TripForm({
           <input type="file" onChange={uploadImages} className="hidden"/>
         </label>
       </div>
+      <div className="flex gap-2 mb-2">
+        <input
+          type="url"
+          placeholder="https://адрес-на-снимка"
+          value={imageUrl}
+          onChange={(ev) => setImageUrl(ev.target.value)}
+          className="mb-0"
+        />
+        <button type="button" onClick={addImageUrl} className="btn-default whitespace-nowrap">
+          Добави линк
+        </button>
+      </div>
+      {imageUrlError && <p className="text-red-600 text-sm mb-2">{imageUrlError}</p>}
+
+      <label>Блог статия (незадължително)</label>
+      {blogArticles.length > 0 ? (
+        <select value={blogLink} onChange={(ev) => setBlogLink(ev.target.value)}>
+          <option value="">Без статия</option>
+          {blogLink && !blogArticles.some((article) => `/blog/${article.slug}` === blogLink) && (
+            <option value={blogLink}>{blogLink}</option>
+          )}
+          {blogArticles.map((article) => (
+            <option key={article.slug} value={`/blog/${article.slug}`}>{article.title}</option>
+          ))}
+        </select>
+      ) : (
+        <input
+          placeholder="/blog/adres-na-statiyata"
+          value={blogLink}
+          onChange={(ev) => setBlogLink(ev.target.value)}
+        />
+      )}
 
       <label>Описание</label>
       <textarea

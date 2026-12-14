@@ -15,6 +15,7 @@ const TripSchema = new Schema({
   title: { type: String, required: true },                // Име на екскурзията
   slug: { type: String, unique: true, sparse: true },
   description: String,
+  blogLink: { type: String, default: "" },
 
   // Дестинация и тръгване
   destinationCountry: { type: String, required: true },

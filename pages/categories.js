@@ -26,10 +26,15 @@ function Categories({swal}) {
       alert('Моля, въведете име на категорията');
       return;
     }
+    const link = image.trim();
+    if (link && !/^https?:\/\//i.test(link)) {
+      alert("Адресът на снимката трябва да започва с http:// или https://");
+      return;
+    }
     const data = {
       name: name.trim(),
       parentCategory,
-      image,
+      image: link,
     };
     if (editedCategory) {
       data._id = editedCategory._id;
@@ -110,7 +115,7 @@ function Categories({swal}) {
                   width={96}
                   height={96}
                   className="h-full w-full rounded object-cover"
-                  unoptimized={image?.includes('s3.amazonaws.com') || image?.includes('s3.eu-central-1.amazonaws.com')}
+                  unoptimized={!image?.includes("amazonaws.com")}
                 />
               </div>
             )}
@@ -139,6 +144,13 @@ function Categories({swal}) {
               }
             }} className="hidden" />
           </label>
+          <label className="block mt-2">или адрес на снимка</label>
+          <input
+            type="url"
+            placeholder="https://"
+            value={image}
+            onChange={(ev) => setImage(ev.target.value)}
+          />
         </div>
         <p className="text-sm text-gray-600 mb-2">
           Без родител категорията е основно меню. С избран родител става точка вътре в него. Почивки и Екскурзии по държави пак се появяват сами от офертите.
